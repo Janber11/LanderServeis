@@ -1,38 +1,56 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
 import Field from '../components/Field.jsx'
+import { useAuth } from '../context/AuthContext.jsx'
+import { errorMessage, fieldErrors } from '../api.js'
 
 export default function Register() {
-  const [form, setForm] = useState({
-    name: '',
-    email: '',
-    phone: '',
-    password: '',
-    confirm: '',
-  })
-  const [error, setError] = useState('')
-  const [sent, setSent] = useState(false)
+  const { user, register } = useAuth()
+  const navigate = useNavigate()
+  const [form, setForm] = useState({ name: '', email: '', phone: '', password: '', confirm: '' })
+  const [errors, setErrors] = useState({})
+  const [formError, setFormError] = useState('')
+  const [loading, setLoading] = useState(false)
 
-  const handleChange = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value })
-    setError('')
-    setSent(false)
-  }
+  if (user) return <Navigate to="/" replace />
 
-  const handleSubmit = (e) => {
+  const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value })
+
+  const handleSubmit = async (e) => {
     e.preventDefault()
+    setErrors({})
+    setFormError('')
+
     if (form.password !== form.confirm) {
-      setError('Les contrasenyes no coincideixen.')
+      setErrors({ confirm: 'Les contrasenyes no coincideixen.' })
       return
     }
-    setSent(true)
+
+    // El telèfon és opcional: només s'envia si s'ha escrit.
+    const payload = {
+      name: form.name.trim(),
+      email: form.email.trim(),
+      password: form.password,
+    }
+    if (form.phone.trim()) payload.phone = form.phone.trim()
+
+    setLoading(true)
+    try {
+      await register(payload)
+      navigate('/login', { replace: true, state: { registered: true, email: payload.email } })
+    } catch (err) {
+      setErrors(fieldErrors(err))
+      setFormError(errorMessage(err))
+      setLoading(false)
+    }
   }
 
   return (
-    <section className="mx-auto flex max-w-md items-center px-6 py-20">
-      <div className="w-full rounded-3xl border border-lined bg-ink2 p-8">
-        <h1 className="font-wide text-3xl font-extrabold">Crea el teu compte</h1>
-        <p className="mt-2 text-mutd">Gestiona les teves incidències en un sol lloc.</p>
+    <section className="min-h-screen bg-ink px-5 pb-24 pt-32">
+      <div className="mx-auto w-full max-w-md rounded-3xl border border-lined bg-ink2 p-8 sm:p-10">
+        <p className="kicker">Àrea de clients</p>
+        <h1 className="text-4xl text-bone">Crea el teu compte</h1>
+        <p className="mt-3 text-mutd">Gestiona les teves incidències en un sol lloc.</p>
 
         <form onSubmit={handleSubmit} className="mt-8 space-y-5">
           <Field
@@ -44,6 +62,7 @@ export default function Register() {
             maxLength={80}
             value={form.name}
             onChange={handleChange}
+            error={errors.name}
           />
           <Field
             label="Correu electrònic"
@@ -53,15 +72,17 @@ export default function Register() {
             required
             value={form.email}
             onChange={handleChange}
+            error={errors.email}
           />
           <Field
             label="Telèfon (opcional)"
             id="phone"
             type="tel"
             autoComplete="tel"
-            placeholder="722 43 08 07"
+            placeholder="6XX XX XX XX"
             value={form.phone}
             onChange={handleChange}
+            error={errors.phone}
           />
           <Field
             label="Contrasenya (mínim 12 caràcters)"
@@ -73,6 +94,7 @@ export default function Register() {
             maxLength={72}
             value={form.password}
             onChange={handleChange}
+            error={errors.password}
           />
           <Field
             label="Repeteix la contrasenya"
@@ -82,29 +104,23 @@ export default function Register() {
             required
             value={form.confirm}
             onChange={handleChange}
+            error={errors.confirm}
           />
-          <button
-            type="submit"
-            className="w-full rounded-full bg-sand px-6 py-3.5 font-semibold text-ink transition hover:bg-sand2"
-          >
-            Crear compte
+
+          {formError && (
+            <p role="alert" className="rounded-xl border border-red-400/50 bg-red-400/10 px-4 py-3 text-sm text-red-200">
+              {formError}
+            </p>
+          )}
+
+          <button type="submit" disabled={loading} className="btn btn-sand w-full disabled:opacity-60">
+            {loading ? 'Creant el compte…' : 'Crear compte'}
           </button>
         </form>
 
-        {error && (
-          <p className="mt-5 rounded-xl border border-red-400/40 bg-red-400/10 px-4 py-3 text-sm text-red-300">
-            {error}
-          </p>
-        )}
-        {sent && (
-          <p className="mt-5 rounded-xl border border-sand/40 bg-sand/10 px-4 py-3 text-sm text-sand">
-            Dades correctes. La connexió amb l’API es farà a la propera sessió.
-          </p>
-        )}
-
         <p className="mt-6 text-sm text-mutd">
           Ja tens compte?{' '}
-          <Link to="/login" className="text-sand hover:underline">
+          <Link to="/login" className="text-sand underline underline-offset-4">
             Inicia sessió
           </Link>
         </p>

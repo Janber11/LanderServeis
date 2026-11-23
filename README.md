@@ -4,7 +4,7 @@ Plataforma perquè els clients contactin amb el seu equip de professionals de la
 (lampistes, fontaners, paletes...) i gestionin incidències.
 
 ## Tecnologies
-React, Node.js/Express, MongoDB (Mongoose), Docker, bcrypt, JSON Web Token (JWT, access + refresh token), Postman
+React (Vite, React Router, Tailwind CSS), Node.js/Express, MongoDB (Mongoose), Docker, bcrypt, JSON Web Token (JWT, access + refresh token), Postman
 
 ## Autor
 Jan Bertran Sánchez
@@ -70,6 +70,19 @@ npm run dev
 
 Ha de mostrar `Servidor escoltant al port 3000` i `MongoDB connectat correctament`.
 Si es canvia el `.env`, cal aturar nodemon (Ctrl+C) i tornar-lo a arrencar.
+
+### 3. Iniciar el frontend (React)
+
+En una tercera pestanya del terminal (l'API i MongoDB han d'estar en marxa):
+
+```bash
+cd ~/Escritorio/LanderServeis/frontend
+npm install
+npm run dev
+```
+
+Obrir `http://localhost:5173/`. Si es canvia `vite.config.js`, cal aturar `npm run dev` (Ctrl+C) i tornar-lo a arrencar.
+Per generar la versió de producció (carpeta `dist/`, que no es puja a Git): `npm run build`.
 
 ## Estructura del backend
 
@@ -367,7 +380,7 @@ Resposta: `204 No Content`. És **idempotent**: repetir-lo també retorna `204`.
 - **Usuari desactivat**: `/refresh` i `/me` consulten la base de dades i el rebutgen encara que el token no hagi caducat.
 - **Secrets obligatoris**: si `JWT_SECRET` o `JWT_REFRESH_SECRET` falten, tenen menys de 32 caràcters o són iguals, l'API no arrenca.
 - L'email es normalitza (espais fora i minúscules) igual que a l'esquema.
-- El refresh token viatja ara al cos JSON per simplicitat. Quan hi hagi frontend (React) es valorarà una cookie `httpOnly`.
+- El refresh token viatja al cos JSON per simplicitat. El frontend (Sessió 10) el guarda només en memòria, de manera que en recarregar la pàgina la sessió es tanca. Queda pendent valorar una cookie `httpOnly`.
 
 ### Comprovar-ho a MongoDB
 
@@ -642,6 +655,89 @@ Les peticions guarden soles els ids (`categoryId`, `userId`, `incidentId`) i les
 
 Les proves de la Sessió 8 (access i refresh token, rotació, reutilització i logout) es fan amb curl i el script `backend/scripts/validate-auth.sh` (vegeu «Validació automàtica amb curl»).
 
+## Frontend (React + Vite)
+
+Aplicació d'una sola pàgina (SPA) a `frontend/`. El disseny (colors, tipografia Archivo i logo) reprodueix la web https://landerserveis.com.
+
+| Tecnologia | Ús |
+|---|---|
+| React 19 + Vite 8 | Interfície i servidor de desenvolupament |
+| React Router 7 (`react-router-dom`) | Rutes de l'aplicació |
+| Tailwind CSS 4 (`@tailwindcss/vite`) | Estils de Login i Register i colors del tema |
+
+### Pàgines
+
+| Ruta | Pàgina | Descripció |
+|---|---|---|
+| `/` | `pages/Home.jsx` | Web de LANDER: serveis, com treballem, zones, tarifes amb cercador i filtres, feina i contacte |
+| `/login` | `pages/Login.jsx` | Inici de sessió connectat a `POST /api/auth/login` |
+| `/register` | `pages/Register.jsx` | Registre connectat a `POST /api/auth/register` |
+
+### Estructura del frontend
+
+```
+frontend/
+├── index.html                  # Únic HTML: títol, tipografia Archivo i <div id="root">
+├── vite.config.js              # Plugins de React i Tailwind + proxy /api -> localhost:3000
+├── public/favicon.svg
+└── src/
+    ├── main.jsx                # BrowserRouter, AuthProvider i definició de rutes
+    ├── App.jsx                 # Capçalera, <Outlet /> (la pàgina activa), peu i botó de WhatsApp
+    ├── index.css               # Tailwind i colors del tema (@theme)
+    ├── landing.css             # CSS de la web (Home, capçalera i peu)
+    ├── api.js                  # Client fetch i traducció dels errors de l'API
+    ├── context/AuthContext.jsx # Sessió: login, register, logout i usuari actual
+    ├── components/             # Header, Footer, Fab, Field, Logo, Tarifes
+    ├── pages/                  # Home, Login, Register
+    └── data/tarifes.js         # Preus de la tarifa (categories i files)
+```
+
+### Connexió amb l'API
+
+`vite.config.js` envia les peticions `/api` cap al backend (`http://127.0.0.1:3000`). Així el navegador només veu un origen
+(`http://localhost:5173`) i **no cal activar CORS al backend**.
+
+| Acció | Petició | Resultat a la web |
+|---|---|---|
+| Registrar-se | `POST /api/auth/register` | `201`: redirigeix a `/login` amb un avís verd (el registre no inicia sessió) |
+| Iniciar sessió | `POST /api/auth/login` | `200`: guarda `accessToken` i `refreshToken` en memòria i torna a la Home amb «Hola, nom» |
+| Tancar sessió | `POST /api/auth/logout` | `204`: s'esborra la sessió de la web i es revoca el refresh token |
+
+Els errors de l'API es mostren amb el missatge adequat:
+
+| Codi de l'API | Què veu l'usuari |
+|---|---|
+| `INVALID_CREDENTIALS` (401) | «Correu o contrasenya incorrectes.» |
+| `DUPLICATE_KEY` (409) | Error al camp del correu: ja existeix un compte |
+| `VALIDATION_ERROR` (422) | Un missatge sota cada camp, amb els `details` de l'API |
+| Sense connexió | «No s'ha pogut connectar amb el servidor...» |
+
+Al registre, el nom té de 2 a 80 caràcters, el telèfon és opcional (només s'envia si s'omple) i la contrasenya ha de tenir de 12 a 72 caràcters i
+repetir-se. El navegador ja ho valida, però la validació que compta és la del servidor.
+
+### Com provar-ho
+
+Amb MongoDB, l'API (`npm run dev` a `backend/api`) i el frontend (`npm run dev` a `frontend`) en marxa, obrir `http://localhost:5173/` i comprovar:
+
+1. Registre amb un correu nou (contrasenya de 12 caràcters com a mínim): torna al login amb l'avís verd.
+2. Registre amb el mateix correu: error de correu duplicat al camp.
+3. Login amb una contrasenya incorrecta: error general.
+4. Login correcte: la capçalera passa a «Hola, nom» i «Tanca sessió».
+5. «Tanca sessió»: torna a mostrar «Inicia sessió» i «Registra't».
+
+### Decisions de disseny del frontend
+
+- **SPA amb JSX**: hi ha un sol `index.html` i cada pàgina és un component (`.jsx`) que React Router canvia sense recarregar la pàgina. La capçalera
+  i el peu s'escriuen una vegada i surten a totes les pàgines.
+- **Proxy de Vite en lloc de CORS**: el backend no canvia. En producció caldria un servidor que serveixi el frontend i l'API des del mateix origen, o activar CORS.
+- **Tokens només en memòria**: protegeixen millor davant d'un atac XSS que `localStorage`, però en recarregar la pàgina la sessió es tanca.
+  Una cookie `httpOnly` per al refresh token permetria mantenir-la; queda pendent (requereix canvis al backend).
+- **CSS de la web dins d'una capa de Tailwind**: la Home reutilitza el CSS original de landerserveis.com (`landing.css`) dins de `@layer components`,
+  de manera que les classes d'utilitat de Tailwind (que fan servir Login i Register) sempre tenen prioritat i no hi ha conflictes.
+- **Tarifes amb dades**: les 40 files són una llista a `data/tarifes.js` i el component `Tarifes.jsx` les mostra amb el cercador (sense distingir accents) i els filtres.
+- **No inclòs de la web original**: l'animació d'introducció del logo, els botons magnètics, la versió en castellà i la pàgina d'avís legal
+  (els enllaços apunten a landerserveis.com).
+
 ## Notes de disseny
 
 - **PUT amb `findById` + `save()`**: no s'usa `findByIdAndUpdate` perquè aquest no executa el
@@ -685,4 +781,5 @@ Les proves de la Sessió 8 (access i refresh token, rotació, reutilització i l
 - Endpoints (ruta, controlador i servei) per a `Worker`, `Invoice` i `IncidentWorker`.
 - Paginació al llistat d'incidències.
 - Revisar les vulnerabilitats de `npm audit` (`npm audit fix` sense `--force`).
-- Frontend (React).
+- Frontend: renovar l'access token automàticament amb `/api/auth/refresh`, pàgines protegides (àrea de clients i incidències) i mantenir la sessió en recarregar la pàgina.
+- Frontend: versió en castellà i pàgina d'avís legal.

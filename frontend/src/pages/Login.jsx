@@ -1,28 +1,52 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import Field from '../components/Field.jsx'
+import { useAuth } from '../context/AuthContext.jsx'
+import { errorMessage, fieldErrors } from '../api.js'
 
 export default function Login() {
-  const [form, setForm] = useState({ email: '', password: '' })
-  const [sent, setSent] = useState(false)
+  const { user, login } = useAuth()
+  const navigate = useNavigate()
+  const location = useLocation()
+  const [form, setForm] = useState({ email: (location.state && location.state.email) || '', password: '' })
+  const [errors, setErrors] = useState({})
+  const [formError, setFormError] = useState('')
+  const [loading, setLoading] = useState(false)
+  const registered = Boolean(location.state && location.state.registered)
 
-  const handleChange = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value })
-    setSent(false)
-  }
+  if (user) return <Navigate to="/" replace />
 
-  const handleSubmit = (e) => {
+  const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value })
+
+  const handleSubmit = async (e) => {
     e.preventDefault()
-    setSent(true)
+    setErrors({})
+    setFormError('')
+    setLoading(true)
+    try {
+      await login(form.email.trim(), form.password)
+      navigate('/', { replace: true })
+    } catch (err) {
+      setErrors(fieldErrors(err))
+      setFormError(errorMessage(err))
+      setLoading(false)
+    }
   }
 
   return (
-    <section className="mx-auto flex max-w-md items-center px-6 py-20">
-      <div className="w-full rounded-3xl border border-lined bg-ink2 p-8">
-        <h1 className="font-wide text-3xl font-extrabold">Inicia sessió</h1>
-        <p className="mt-2 text-mutd">Accedeix al teu compte de client.</p>
+    <section className="min-h-screen bg-ink px-5 pb-24 pt-32">
+      <div className="mx-auto w-full max-w-md rounded-3xl border border-lined bg-ink2 p-8 sm:p-10">
+        <p className="kicker">Àrea de clients</p>
+        <h1 className="text-4xl text-bone">Inicia sessió</h1>
+        <p className="mt-3 text-mutd">Accedeix al teu compte per gestionar les teves incidències.</p>
 
-        <form onSubmit={handleSubmit} className="mt-8 space-y-5">
+        {registered && (
+          <p role="status" className="mt-6 rounded-xl border border-wa/60 bg-wa/15 px-4 py-3 text-sm text-bone">
+            Compte creat correctament. Ja pots iniciar sessió.
+          </p>
+        )}
+
+        <form onSubmit={handleSubmit} className="mt-8 space-y-5" noValidate={false}>
           <Field
             label="Correu electrònic"
             id="email"
@@ -31,6 +55,7 @@ export default function Login() {
             required
             value={form.email}
             onChange={handleChange}
+            error={errors.email}
           />
           <Field
             label="Contrasenya"
@@ -40,24 +65,23 @@ export default function Login() {
             required
             value={form.password}
             onChange={handleChange}
+            error={errors.password}
           />
-          <button
-            type="submit"
-            className="w-full rounded-full bg-sand px-6 py-3.5 font-semibold text-ink transition hover:bg-sand2"
-          >
-            Entrar
+
+          {formError && (
+            <p role="alert" className="rounded-xl border border-red-400/50 bg-red-400/10 px-4 py-3 text-sm text-red-200">
+              {formError}
+            </p>
+          )}
+
+          <button type="submit" disabled={loading} className="btn btn-sand w-full disabled:opacity-60">
+            {loading ? 'Entrant…' : 'Entrar'}
           </button>
         </form>
 
-        {sent && (
-          <p className="mt-5 rounded-xl border border-sand/40 bg-sand/10 px-4 py-3 text-sm text-sand">
-            Dades correctes. La connexió amb l’API es farà a la propera sessió.
-          </p>
-        )}
-
         <p className="mt-6 text-sm text-mutd">
           Encara no tens compte?{' '}
-          <Link to="/register" className="text-sand hover:underline">
+          <Link to="/register" className="text-sand underline underline-offset-4">
             Registra’t
           </Link>
         </p>

@@ -1,5 +1,8 @@
 @import "tailwindcss";
+@import "./landing.css";
 
+/* Colors de la web (landerserveis.com) disponibles com a classes de Tailwind:
+   bg-ink, text-bone, border-lined, text-sand, etc. */
 @theme {
   --color-ink: #0f0f0e;
   --color-ink2: #1a1918;
@@ -13,18 +16,4 @@
   --color-sand2: #C4AE86;
   --color-wa: #1f8f4e;
   --font-sans: "Archivo", ui-sans-serif, system-ui, sans-serif;
-}
-
-@utility font-wide {
-  font-stretch: 125%;
-}
-
-@layer base {
-  html {
-    scroll-behavior: smooth;
-  }
-  body {
-    @apply bg-ink text-bone font-sans antialiased;
-    margin: 0;
-  }
 }
