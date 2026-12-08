@@ -40,6 +40,7 @@ export default function Header() {
       </nav>
 
       <div className="top-act">
+        <Link className="lang" to="/carret">Carret</Link>
         {user ? (
           <>
             <span className="lang">Hola, {user.name.split(' ')[0]}</span>
