@@ -26,6 +26,7 @@ app.use('/api/incidents', incidentRoutes);
 app.use('/api/categories', categoryRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/auth', authRoutes);
+app.use('/api/cart', require('./routes/cartRoutes'));
 app.use(notFound);
 app.use(errorHandler);
 

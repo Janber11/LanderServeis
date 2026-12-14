@@ -1,3 +1,4 @@
+import Carret from './Carret.jsx'
 import { Fragment, useEffect, useRef } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Isotip, IsotipSymbol, Wordmark } from '../components/Logo.jsx'
@@ -284,6 +285,8 @@ export default function Home() {
         </div>
         <Tarifes />
       </section>
+
+      <Carret />
 
       <section className="band jobs" id="feina">
         <div className="jobs-in">

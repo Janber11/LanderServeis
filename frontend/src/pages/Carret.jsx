@@ -1,52 +1,76 @@
-import { useState } from 'react'
-
-const articles = ['Bombeta LED', 'Filtre d’aixeta', 'Cinta aïllant']
+import { useEffect, useState } from 'react'
+import { apiFetch } from '../api.js'
 
 export default function Carret() {
+  const [articles, setArticles] = useState([])
   const [quantitats, setQuantitats] = useState({})
+  const [missatge, setMissatge] = useState('Carregant materials…')
+  const [pendent, setPendent] = useState(false)
   const total = Object.values(quantitats).reduce((suma, n) => suma + n, 0)
 
-  function afegir(article) {
-    setQuantitats(actuals => ({
-      ...actuals,
-      [article]: (actuals[article] || 0) + 1,
-    }))
+  useEffect(() => {
+    let actiu = true
+    apiFetch('/api/cart').then(({ data }) => {
+      if (actiu) {
+        setArticles(data)
+        setMissatge('')
+      }
+    }).catch(err => {
+      if (actiu) setMissatge(err.message)
+    })
+    return () => { actiu = false }
+  }, [])
+
+  async function canvia(article, canvi) {
+    setPendent(true)
+    try {
+      const { data } = await apiFetch('/api/cart/validate', {
+        method: 'POST',
+        body: { id: article.id, quantity: (quantitats[article.id] || 0) + canvi },
+      })
+      setQuantitats(actuals => ({ ...actuals, [data.id]: data.quantity }))
+      setMissatge(article.name + (canvi > 0 ? ' · Afegit al carret.' : ' · Unitat retirada.'))
+    } catch (err) {
+      setMissatge(err.message)
+    } finally {
+      setPendent(false)
+    }
   }
 
   return (
-    <section className="band pt-32">
+    <section className="band bg-[var(--paper)]" id="carret">
       <div className="max-w-2xl">
-        <h1 className="mb-6 text-4xl">Carret de demostració</h1>
-
-        <ul className="tlist">
-          {articles.map(article => (
-            <li className="trow" key={article}>
-              <span>{article}</span>
-              <button
-                type="button"
-                className="btn btn-sand sm"
-                aria-label={`Afegeix ${article}`}
-                onClick={() => afegir(article)}
-              >
-                Afegeix
+        <p className="kicker">Demostració</p>
+        <h2 className="mb-6 text-4xl">Materials per a la llar</h2>
+        {articles.map(article => (
+          <div className="flex items-center justify-between gap-3 border-t border-stone-300 py-4" key={article.id}>
+            <div>
+              <strong>{article.name}</strong>
+              {article.stock <= 3 && (
+                <p className="text-sm text-amber-900">
+                  {article.stock ? 'Només queden ' + article.stock + ' unitats' : 'Esgotat'}
+                </p>
+              )}
+            </div>
+            <button className="btn btn-sand sm disabled:opacity-50" disabled={pendent || !article.stock}
+              aria-label={'Afegeix ' + article.name} onClick={() => canvia(article, 1)}>
+              Afegeix
+            </button>
+          </div>
+        ))}
+        <p role="status" className="min-h-9 text-sm">{missatge}</p>
+        <details className="cond">
+          <summary className="cursor-pointer font-semibold">Carret ({total})</summary>
+          {!total && <p className="mt-4">El carret és buit.</p>}
+          {articles.filter(a => quantitats[a.id]).map(article => (
+            <div className="mt-3 flex justify-between gap-2" key={article.id}>
+              <span>{article.name} × {quantitats[article.id]}</span>
+              <button className="cursor-pointer underline" disabled={pendent}
+                aria-label={'Treu una unitat de ' + article.name} onClick={() => canvia(article, -1)}>
+                Treu
               </button>
-            </li>
+            </div>
           ))}
-        </ul>
-
-        <details className="cond mt-6">
-          <summary className="cursor-pointer font-semibold">
-            Carret ({total})
-          </summary>
-          {total === 0 ? (
-            <p className="mt-4">El carret és buit.</p>
-          ) : (
-            <ul className="mt-4">
-              {Object.entries(quantitats).map(([article, quantitat]) => (
-                <li key={article}>{article} × {quantitat}</li>
-              ))}
-            </ul>
-          )}
         </details>
       </div>
     </section>
