@@ -38,17 +38,17 @@ export default function Carret() {
   }
 
   return (
-    <section className="band bg-[var(--paper)]" id="carret">
+    <section className="band pt-32 bg-[var(--paper)]" id="carret">
       <div className="max-w-2xl">
         <p className="kicker">Demostració</p>
-        <h2 className="mb-6 text-4xl">Materials per a la llar</h2>
+        <h1 className="mb-6 text-4xl">Materials per a la llar</h1>
         {articles.map(article => (
           <div className="flex items-center justify-between gap-3 border-t border-stone-300 py-4" key={article.id}>
             <div>
               <strong>{article.name}</strong>
               {article.stock <= 3 && (
                 <p className="text-sm text-amber-900">
-                  {article.stock ? 'Només queden ' + article.stock + ' unitats' : 'Esgotat'}
+                  {article.stock === 1 ? 'Només queda 1 unitat' : article.stock ? 'Només queden ' + article.stock + ' unitats' : 'Esgotat'}
                 </p>
               )}
             </div>

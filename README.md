@@ -783,3 +783,26 @@ Amb MongoDB, l'API (`npm run dev` a `backend/api`) i el frontend (`npm run dev` 
 - Revisar les vulnerabilitats de `npm audit` (`npm audit fix` sense `--force`).
 - Frontend: renovar l'access token automàticament amb `/api/auth/refresh`, pàgines protegides (àrea de clients i incidències) i mantenir la sessió en recarregar la pàgina.
 - Frontend: versió en castellà i pàgina d'avís legal.
+
+## Sessió 12 · Carret i gestió de l’estoc
+
+Amb l’API i el frontend en marxa, obre [Carret](http://localhost:5173/carret) des del menú.
+La pàgina `frontend/src/pages/Carret.jsx` consulta `GET /api/cart` i envia cada canvi a
+`POST /api/cart/validate`. **Afegeix** suma una unitat i **Treu** en resta una.
+El comptador mostra el total d’unitats. El carret es buida en sortir de la pàgina o recarregar-la.
+És una demostració sense comandes ni pagaments. Afegir articles no descompta estoc.
+
+### Com augmentar o reduir l’estoc
+
+1. Obre `backend/api/src/services/cartService.js` i busca la llista `materials`.
+2. Canvia el valor de `stock` de l’article per un enter igual o superior a zero.
+   Per exemple, al filtre d’aixeta canvia `stock: 2` a `stock: 5` per afegir tres unitats,
+   a `stock: 1` per deixar-ne una o a `stock: 0` per marcar-lo com a esgotat.
+3. Desa el fitxer. Amb `npm run dev`, nodemon reinicia l’API automàticament.
+   Espera que es reconnecti a MongoDB i recarrega `/carret`. L’estoc de prova es defineix
+   al fitxer i no es desa a MongoDB.
+4. Comprova les existències des d’una altra pestanya de Konsole amb
+   `curl -fsS "http://localhost:3000/api/cart" | jq '.data'`.
+
+Amb 1, 2 o 3 unitats es mostra un avís. Amb 0 es desactiva **Afegeix**.
+Amb l’estoc inicial de dos filtres, el tercer intent retorna HTTP 409 i el comptador es manté en dos.
