@@ -40,9 +40,9 @@ export default function Header() {
       </nav>
 
       <div className="top-act">
-        <Link className="lang" to="/carret">Carret</Link>
         {user ? (
           <>
+            <Link className="lang" to="/carret">Carret</Link>
             <span className="lang">Hola, {user.name.split(' ')[0]}</span>
             <button type="button" className="btn btn-light sm" onClick={handleLogout}>
               Tanca sessió

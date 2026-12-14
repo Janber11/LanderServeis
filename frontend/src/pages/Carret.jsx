@@ -1,7 +1,15 @@
 import { useEffect, useState } from 'react'
+import { Navigate } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext.jsx'
 import { apiFetch } from '../api.js'
 
 export default function Carret() {
+  const { accessToken, logout } = useAuth()
+  if (!accessToken) return <Navigate to="/login" replace state={{ from: '/carret' }} />
+  return <Materials token={accessToken} logout={logout} />
+}
+
+function Materials({ token, logout }) {
   const [articles, setArticles] = useState([])
   const [quantitats, setQuantitats] = useState({})
   const [missatge, setMissatge] = useState('Carregant materials…')
@@ -10,27 +18,31 @@ export default function Carret() {
 
   useEffect(() => {
     let actiu = true
-    apiFetch('/api/cart').then(({ data }) => {
+    apiFetch('/api/cart', { token }).then(({ data }) => {
       if (actiu) {
         setArticles(data)
         setMissatge('')
       }
     }).catch(err => {
-      if (actiu) setMissatge(err.message)
+      if (!actiu) return
+      if (err.status === 401) return logout()
+      setMissatge(err.message)
     })
     return () => { actiu = false }
-  }, [])
+  }, [token, logout])
 
   async function canvia(article, canvi) {
     setPendent(true)
     try {
       const { data } = await apiFetch('/api/cart/validate', {
         method: 'POST',
+        token,
         body: { id: article.id, quantity: (quantitats[article.id] || 0) + canvi },
       })
       setQuantitats(actuals => ({ ...actuals, [data.id]: data.quantity }))
       setMissatge(article.name + (canvi > 0 ? ' · Afegit al carret.' : ' · Unitat retirada.'))
     } catch (err) {
+      if (err.status === 401) return logout()
       setMissatge(err.message)
     } finally {
       setPendent(false)

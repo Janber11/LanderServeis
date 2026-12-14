@@ -12,9 +12,10 @@ export default function Login() {
   const [errors, setErrors] = useState({})
   const [formError, setFormError] = useState('')
   const [loading, setLoading] = useState(false)
+  const destination = location.state?.from === '/carret' ? '/carret' : '/'
   const registered = Boolean(location.state && location.state.registered)
 
-  if (user) return <Navigate to="/" replace />
+  if (user) return <Navigate to={destination} replace />
 
   const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value })
 
@@ -25,7 +26,7 @@ export default function Login() {
     setLoading(true)
     try {
       await login(form.email.trim(), form.password)
-      navigate('/', { replace: true })
+      navigate(destination, { replace: true })
     } catch (err) {
       setErrors(fieldErrors(err))
       setFormError(errorMessage(err))
@@ -81,7 +82,7 @@ export default function Login() {
 
         <p className="mt-6 text-sm text-mutd">
           Encara no tens compte?{' '}
-          <Link to="/register" className="text-sand underline underline-offset-4">
+          <Link to="/register" state={{ from: destination }} className="text-sand underline underline-offset-4">
             Registra’t
           </Link>
         </p>

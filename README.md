@@ -786,7 +786,9 @@ Amb MongoDB, l'API (`npm run dev` a `backend/api`) i el frontend (`npm run dev` 
 
 ## Sessió 12 · Carret i gestió de l’estoc
 
-Amb l’API i el frontend en marxa, obre [Carret](http://localhost:5173/carret) des del menú.
+Amb l’API i el frontend en marxa, inicia sessió i obre [Carret](http://localhost:5173/carret) des del menú.
+Sense sessió, l’enllaç queda ocult i accedir a `/carret` redirigeix a `/login`. En identificar-te tornes al carret.
+Les dues rutes de l’API requereixen un token d’accés vàlid. Si caduca, la propera petició retorna 401 i cal tornar a iniciar sessió.
 La pàgina `frontend/src/pages/Carret.jsx` consulta `GET /api/cart` i envia cada canvi a
 `POST /api/cart/validate`. **Afegeix** suma una unitat i **Treu** en resta una.
 El comptador mostra el total d’unitats. El carret es buida en sortir de la pàgina o recarregar-la.
@@ -801,8 +803,8 @@ El comptador mostra el total d’unitats. El carret es buida en sortir de la pà
 3. Desa el fitxer. Amb `npm run dev`, nodemon reinicia l’API automàticament.
    Espera que es reconnecti a MongoDB i recarrega `/carret`. L’estoc de prova es defineix
    al fitxer i no es desa a MongoDB.
-4. Comprova les existències des d’una altra pestanya de Konsole amb
-   `curl -fsS "http://localhost:3000/api/cart" | jq '.data'`.
+4. Comprova les existències amb el token `AT` obtingut a l’apartat d’autenticació amb
+   `curl -fsS "http://localhost:3000/api/cart" -H "Authorization: Bearer $AT" | jq '.data'`.
 
 Amb 1, 2 o 3 unitats es mostra un avís. Amb 0 es desactiva **Afegeix**.
 Amb l’estoc inicial de dos filtres, el tercer intent retorna HTTP 409 i el comptador es manté en dos.

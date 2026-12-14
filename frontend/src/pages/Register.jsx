@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import Field from '../components/Field.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import { errorMessage, fieldErrors } from '../api.js'
 
 export default function Register() {
   const { user, register } = useAuth()
+  const { state } = useLocation()
   const navigate = useNavigate()
   const [form, setForm] = useState({ name: '', email: '', phone: '', password: '', confirm: '' })
   const [errors, setErrors] = useState({})
@@ -37,7 +38,7 @@ export default function Register() {
     setLoading(true)
     try {
       await register(payload)
-      navigate('/login', { replace: true, state: { registered: true, email: payload.email } })
+      navigate('/login', { replace: true, state: { registered: true, from: state?.from, email: payload.email } })
     } catch (err) {
       setErrors(fieldErrors(err))
       setFormError(errorMessage(err))
@@ -120,7 +121,7 @@ export default function Register() {
 
         <p className="mt-6 text-sm text-mutd">
           Ja tens compte?{' '}
-          <Link to="/login" className="text-sand underline underline-offset-4">
+          <Link to="/login" state={{ from: state?.from }} className="text-sand underline underline-offset-4">
             Inicia sessió
           </Link>
         </p>
